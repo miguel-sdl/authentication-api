@@ -11,21 +11,17 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.BDDMockito;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@ExtendWith(SpringExtension.class)
+@ExtendWith(MockitoExtension.class)
 class AuthControllerTest {
     @InjectMocks
     AuthController authController;
     @Mock
     AuthService authService;
 
-    void setUp() {
-        BDDMockito.doNothing().when(authService).register(ArgumentMatchers.any());
-        BDDMockito.when(authService.login(ArgumentMatchers.any())).thenReturn(TokenCreator.createTokenUserRole());
-    }
 
     @Test
     void register_Return201_WhenSuccessful() {
@@ -38,6 +34,7 @@ class AuthControllerTest {
 
     @Test
     void login_Return200_WhenSuccessful() {
+        BDDMockito.when(authService.login(ArgumentMatchers.any())).thenReturn(TokenCreator.createTokenUserRole());
         ResponseEntity<LoginResponseDTO> response = authController.login(UserCreator.createValidLoginDTO());
 
         Assertions.assertThat(response).isNotNull();

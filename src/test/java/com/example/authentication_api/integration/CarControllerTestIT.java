@@ -12,12 +12,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.restclient.RestTemplateBuilder;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.core.ParameterizedTypeReference;
@@ -159,10 +159,10 @@ public class CarControllerTestIT {
 
     @Test
     void save_Returns401_WhenIsNotAuthenticated() {
-        ResponseEntity<Car> response = restTemplateNoAuth.postForEntity("/car", CarCreator.createValidCarPostDTO(), Car.class);
+        ResponseEntity<Void> response = restTemplateNoAuth.postForEntity("/car", CarCreator.createValidCarPostDTO(), Void.class);
 
         Assertions.assertThat(response).isNotNull();
-        Assertions.assertThat(response.getBody()).isNotNull();
+        Assertions.assertThat(response.getBody()).isNull();
         Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(401));
     }
 

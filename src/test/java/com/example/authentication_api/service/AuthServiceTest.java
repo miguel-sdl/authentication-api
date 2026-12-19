@@ -6,19 +6,18 @@ import com.example.authentication_api.security.TokenService;
 import com.example.authentication_api.util.TokenCreator;
 import com.example.authentication_api.util.UserCreator;
 import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
 import org.mockito.BDDMockito;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@ExtendWith(SpringExtension.class)
+@ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
     @InjectMocks
     AuthService authService;
@@ -31,15 +30,9 @@ class AuthServiceTest {
     @Mock
     AuthenticationManager authenticationManager;
 
-    @BeforeEach
-    void setUp() {
-        BDDMockito.when(userRepository.findByEmail(ArgumentMatchers.anyString())).thenReturn(UserCreator.createValidUser());
-        BDDMockito.when(tokenService.generateToken(ArgumentMatchers.any())).thenReturn(TokenCreator.createTokenUserRole());
-        BDDMockito.when(authenticationManager.authenticate(ArgumentMatchers.any())).thenReturn(new UsernamePasswordAuthenticationToken(UserCreator.createValidUser(), ""));
-    }
-
     @Test
     void register_ThrowsUserAlreadyExistsException_WhenUserAlreadyExist() {
+        BDDMockito.when(userRepository.findByEmail(ArgumentMatchers.anyString())).thenReturn(UserCreator.createValidUser());
         Assertions.assertThatThrownBy(() -> authService.register(UserCreator.createValidRegisterDTO()))
                 .isInstanceOf(UserAlreadyExistsException.class);
     }
@@ -53,6 +46,9 @@ class AuthServiceTest {
 
     @Test
     void login_ReturnsJWTToken_WhenSuccessful() {
+        BDDMockito.when(tokenService.generateToken(ArgumentMatchers.any())).thenReturn(TokenCreator.createTokenUserRole());
+        BDDMockito.when(authenticationManager.authenticate(ArgumentMatchers.any())).thenReturn(new UsernamePasswordAuthenticationToken(UserCreator.createValidUser(), ""));
+
         String token = authService.login(UserCreator.createValidLoginDTO());
         String[] split = token.split("\\.");
 

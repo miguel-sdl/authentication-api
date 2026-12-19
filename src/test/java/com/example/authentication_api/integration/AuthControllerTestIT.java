@@ -8,9 +8,15 @@ import com.example.authentication_api.util.UserCreator;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.restclient.RestTemplateBuilder;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -21,9 +27,23 @@ import org.springframework.test.annotation.DirtiesContext;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public class AuthControllerTestIT {
     @Autowired
+    @Qualifier("noAuth")
     TestRestTemplate restTemplate;
     @Autowired
     UserRepository userRepository;
+
+    @TestConfiguration
+    @Lazy
+    static class Config {
+        @Bean(name = "noAuth")
+        public TestRestTemplate createTestRestTemplateNoAuth(@Value("${local.server.port}") int port) {
+
+            RestTemplateBuilder restTemplate = new RestTemplateBuilder()
+                    .rootUri("http://localhost:" + port);
+
+            return new TestRestTemplate(restTemplate);
+        }
+    }
 
     @Test
     void register_RegistersUser_WhenSuccessful() {
