@@ -1,7 +1,7 @@
 package com.example.authentication_api.security;
 
 import com.example.authentication_api.exception.SecurityFilterExceptionHandler;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -15,18 +15,18 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+@RequiredArgsConstructor
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
-    @Autowired
-    SecurityFilter securityFilter;
-    @Autowired
-    SecurityFilterExceptionHandler securityFilterExceptionHandler;
+    private final SecurityFilter securityFilter;
+
+    private final SecurityFilterExceptionHandler securityFilterExceptionHandler;
 
     public static final String[] ENDPOINTS_AUTHENTICATION_NOT_REQUIRED = {"/auth/register", "/auth/login", "/swagger-ui/index.html"};
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(AbstractHttpConfigurer::disable)
@@ -44,7 +44,7 @@ public class SecurityConfig {
 
 
     @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) {
         return authenticationConfiguration.getAuthenticationManager();
     }
 

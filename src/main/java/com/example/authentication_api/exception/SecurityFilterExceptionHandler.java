@@ -5,30 +5,32 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.NonNull;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Objects;
 
+@RequiredArgsConstructor
 @Component
 public class SecurityFilterExceptionHandler extends OncePerRequestFilter {
-    @Autowired
-    RestExceptionHandler handler;
+    private final RestExceptionHandler handler;
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         try {
             filterChain.doFilter(request, response);
         } catch (JWTVerificationException e) {
-            String error = handler.handleJWTVerificationException(e).getBody().toString();
+            String error = Objects.requireNonNull(handler.handleJWTVerificationException(e).getBody()).toString();
 
             response.setStatus(401);
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.getWriter().write(error);
         } catch (MissingTokenException e) {
-            String error = handler.handleMissingTokenException(e).getBody().toString();
+            String error = Objects.requireNonNull(handler.handleMissingTokenException(e).getBody()).toString();
 
             response.setStatus(401);
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);

@@ -7,8 +7,8 @@ import com.example.authentication_api.model.entity.User;
 import com.example.authentication_api.model.mapper.UserMapper;
 import com.example.authentication_api.repository.UserRepository;
 import com.example.authentication_api.security.TokenService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -18,17 +18,17 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Objects;
 
+@RequiredArgsConstructor
 @Log4j2
 @Service
 public class AuthService {
-    @Autowired
-    UserRepository userRepository;
-    @Autowired
-    BCryptPasswordEncoder passwordEncoder;
-    @Autowired
-    TokenService tokenService;
-    @Autowired
-    AuthenticationManager authenticationManager;
+    private final UserRepository userRepository;
+
+    private final BCryptPasswordEncoder passwordEncoder;
+
+    private final TokenService tokenService;
+
+    private final AuthenticationManager authenticationManager;
 
     public void register(RegisterDTO dto) {
         User user = UserMapper.INSTANCE.toUser(dto);
@@ -47,7 +47,7 @@ public class AuthService {
 
         Authentication authentication = authenticationManager.authenticate(usernamePassword);
 
-        return tokenService.generateToken((User) authentication.getPrincipal());
+        return tokenService.generateToken((User) Objects.requireNonNull(authentication.getPrincipal()));
     }
 
     public List<User> findAll() {

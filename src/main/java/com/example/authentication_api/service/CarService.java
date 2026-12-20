@@ -6,17 +6,17 @@ import com.example.authentication_api.model.dto.CarPutDTO;
 import com.example.authentication_api.model.entity.Car;
 import com.example.authentication_api.model.mapper.CarMapper;
 import com.example.authentication_api.repository.CarRepository;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+@RequiredArgsConstructor
 @Log4j2
 @Service
 public class CarService {
-    @Autowired
-    private CarRepository carRepository;
+    private final CarRepository carRepository;
 
     public List<Car> findAll() {
         return carRepository.findAll();

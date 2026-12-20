@@ -8,18 +8,18 @@ import com.example.authentication_api.service.AuthService;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@RequiredArgsConstructor
 @RequestMapping("/auth")
 @RestController
 public class AuthController {
-    @Autowired
-    AuthService authService;
+    private final AuthService authService;
 
     @PostMapping("/register")
     @ApiResponses(value = {

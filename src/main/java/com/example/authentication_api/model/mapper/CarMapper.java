@@ -8,8 +8,9 @@ import org.mapstruct.factory.Mappers;
 
 @Mapper
 public abstract class CarMapper {
-    public static CarMapper INSTANCE = Mappers.getMapper(CarMapper.class);
+    public final static CarMapper INSTANCE = Mappers.getMapper(CarMapper.class);
 
     public abstract Car toCar(CarPostDTO dto);
+
     public abstract Car toCar(CarPutDTO dto);
 }

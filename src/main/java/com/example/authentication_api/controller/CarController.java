@@ -7,18 +7,18 @@ import com.example.authentication_api.service.CarService;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/car")
 public class CarController {
-    @Autowired
-    private CarService carService;
+    private final CarService carService;
 
     @GetMapping
     @ApiResponses(value = {

@@ -7,7 +7,7 @@ import org.mapstruct.factory.Mappers;
 
 @Mapper(componentModel = "spring")
 public abstract class UserMapper {
-    public static UserMapper INSTANCE = Mappers.getMapper(UserMapper.class);
+    public final static UserMapper INSTANCE = Mappers.getMapper(UserMapper.class);
 
     public abstract User toUser(RegisterDTO dto);
 }
