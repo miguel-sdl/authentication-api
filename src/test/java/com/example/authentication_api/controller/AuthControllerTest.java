@@ -1,45 +1,64 @@
 package com.example.authentication_api.controller;
 
-import com.example.authentication_api.model.dto.LoginResponseDTO;
+import com.example.authentication_api.repository.UserRepository;
+import com.example.authentication_api.security.TokenService;
 import com.example.authentication_api.service.AuthService;
 import com.example.authentication_api.util.TokenCreator;
 import com.example.authentication_api.util.UserCreator;
-import org.assertj.core.api.Assertions;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
 import org.mockito.BDDMockito;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.http.ResponseEntity;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
 
-@ExtendWith(MockitoExtension.class)
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(AuthController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class AuthControllerTest {
-    @InjectMocks
-    AuthController authController;
-    @Mock
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @MockitoBean
     AuthService authService;
 
+    @MockitoBean
+    UserRepository userRepository;
+
+    @MockitoBean
+    TokenService tokenService;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
 
     @Test
-    void register_Return201_WhenSuccessful() {
-        ResponseEntity<Void> response = authController.register(UserCreator.createValidRegisterDTO());
-
-        Assertions.assertThat(response).isNotNull();
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(201));
-
+    void register_Return201_WhenSuccessful() throws Exception {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                UserCreator.createValidRegisterDTO())))
+                .andExpect(status().isCreated());
     }
 
     @Test
-    void login_Return200_WhenSuccessful() {
-        BDDMockito.when(authService.login(ArgumentMatchers.any())).thenReturn(TokenCreator.createTokenUserRole());
-        ResponseEntity<LoginResponseDTO> response = authController.login(UserCreator.createValidLoginDTO());
+    void login_Return200_WhenSuccessful() throws Exception {
+        BDDMockito.given(authService.login(ArgumentMatchers.any()))
+                .willReturn(TokenCreator.createTokenUserRole());
 
-        Assertions.assertThat(response).isNotNull();
-        Assertions.assertThat(response.getBody()).isNotNull();
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(200));
-
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                UserCreator.createValidLoginDTO())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").exists());
     }
+
 }

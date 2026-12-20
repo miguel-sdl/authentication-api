@@ -7,43 +7,27 @@ import com.example.authentication_api.repository.UserRepository;
 import com.example.authentication_api.util.CarCreator;
 import com.example.authentication_api.util.TokenCreator;
 import com.example.authentication_api.util.UserCreator;
-import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
-import org.springframework.boot.restclient.RestTemplateBuilder;
-import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.*;
-import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+
 @AutoConfigureTestDatabase
-@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
+@AutoConfigureRestTestClient
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-public class CarControllerTestIT {
-    @Autowired
-    @Qualifier("noAuth")
-    TestRestTemplate restTemplateNoAuth;
+class CarControllerTestIT {
 
     @Autowired
-    @Qualifier("userRole")
-    TestRestTemplate restTemplateRoleUser;
-
-    @Autowired
-    @Qualifier("adminRole")
-    TestRestTemplate restTemplateRoleAdmin;
-
-    @LocalServerPort
-    int port;
+    RestTestClient restTestClient;
 
     @Autowired
     UserRepository userRepository;
@@ -51,37 +35,10 @@ public class CarControllerTestIT {
     @Autowired
     CarRepository carRepository;
 
-    @TestConfiguration
-    @Lazy
-    static class Config {
-        @Bean(name = "noAuth")
-        public TestRestTemplate createTestRestTemplateNoAuth(@Value("${local.server.port}") int port) {
-
-            RestTemplateBuilder restTemplate = new RestTemplateBuilder()
-                    .rootUri("http://localhost:" + port);
-
-            return new TestRestTemplate(restTemplate);
-        }
-
-        @Bean(name = "userRole")
-        public TestRestTemplate createTestRestTemplateUserRole(@Value("${local.server.port}") int port) {
-
-            RestTemplateBuilder restTemplate = new RestTemplateBuilder()
-                    .rootUri("http://localhost:" + port)
-                    .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + TokenCreator.createTokenUserRole());
-
-            return new TestRestTemplate(restTemplate);
-        }
-
-        @Bean(name = "adminRole")
-        public TestRestTemplate createTestRestTemplateAdminRole(@Value("${local.server.port}") int port) {
-
-            RestTemplateBuilder restTemplate = new RestTemplateBuilder()
-                    .rootUri("http://localhost:" + port)
-                    .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + TokenCreator.createTokenAdminRole());
-
-            return new TestRestTemplate(restTemplate);
-        }
+    @BeforeEach
+    void setUp() {
+        carRepository.deleteAll();
+        userRepository.deleteAll();
     }
 
     @Test
@@ -89,21 +46,26 @@ public class CarControllerTestIT {
         userRepository.save(UserCreator.createUserToBeSaved());
         carRepository.save(CarCreator.createCarToBeSaved());
 
-        ResponseEntity<List<Car>> response = restTemplateRoleUser.exchange("/car", HttpMethod.GET, null, new ParameterizedTypeReference<>() {
-        });
-
-        Assertions.assertThat(response.getBody()).isNotNull().isNotEmpty();
-        Assertions.assertThat(response.getBody().size()).isEqualTo(1);
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(200));
+        restTestClient.get()
+                .uri("/car")
+                .headers(headers -> headers.setBearerAuth(
+                        TokenCreator.createTokenUserRole()))
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(new ParameterizedTypeReference<List<Car>>() {
+                })
+                .value(cars -> {
+                    assertThat(cars).isNotNull().isNotEmpty();
+                    assertThat(cars).hasSize(1);
+                });
     }
 
     @Test
     void findAll_Returns401_WhenIsNotAuthenticated() {
-        ResponseEntity<ProblemDetail> response = restTemplateNoAuth.exchange("/car", HttpMethod.GET, null, new ParameterizedTypeReference<>() {
-        });
-
-        Assertions.assertThat(response).isNotNull();
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(401));
+        restTestClient.get()
+                .uri("/car")
+                .exchange()
+                .expectStatus().isUnauthorized();
     }
 
     @Test
@@ -111,20 +73,29 @@ public class CarControllerTestIT {
         userRepository.save(UserCreator.createUserToBeSaved());
         carRepository.save(CarCreator.createCarToBeSaved());
 
-        ResponseEntity<List<Car>> response = restTemplateRoleUser.exchange("/car/find?name=Honda Civic", HttpMethod.GET, null, new ParameterizedTypeReference<>() {
-        });
-
-        Assertions.assertThat(response.getBody()).isNotNull().isNotEmpty();
-        Assertions.assertThat(response.getBody().size()).isEqualTo(1);
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(200));
+        restTestClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/car/find")
+                        .queryParam("name", "Honda Civic")
+                        .build())
+                .headers(headers -> headers.setBearerAuth(
+                        TokenCreator.createTokenUserRole()))
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(new ParameterizedTypeReference<List<Car>>() {
+                })
+                .value(cars -> {
+                    assertThat(cars).isNotNull().isNotEmpty();
+                    assertThat(cars).hasSize(1);
+                });
     }
 
     @Test
     void findByName_Returns401_WhenIsNotAuthenticated() {
-        ResponseEntity<ProblemDetail> response = restTemplateNoAuth.exchange("/car/find?name=Honda Civic", HttpMethod.GET, null, ProblemDetail.class);
-
-        Assertions.assertThat(response).isNotNull();
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(401));
+        restTestClient.get()
+                .uri("/car/find?name=Honda Civic")
+                .exchange()
+                .expectStatus().isUnauthorized();
     }
 
     @Test
@@ -132,38 +103,49 @@ public class CarControllerTestIT {
         userRepository.save(UserCreator.createUserToBeSaved());
         Car saved = carRepository.save(CarCreator.createCarToBeSaved());
 
-        ResponseEntity<Car> response = restTemplateRoleUser.exchange("/car/{id}", HttpMethod.GET, null, Car.class, saved.getId());
-
-        Assertions.assertThat(response.getBody()).isNotNull();
-        Assertions.assertThat(response.getBody()).isEqualTo(saved);
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(200));
+        restTestClient.get()
+                .uri("/car/{id}", saved.getId())
+                .headers(headers -> headers.setBearerAuth(
+                        TokenCreator.createTokenUserRole()))
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(Car.class)
+                .value(response -> {
+                    assertThat(response).isNotNull();
+                    assertThat(response).isEqualTo(saved);
+                });
     }
 
     @Test
     void findById_Returns401_WhenIsNotAuthenticated() {
-        ResponseEntity<ProblemDetail> response = restTemplateNoAuth.exchange("/car/1", HttpMethod.GET, null, ProblemDetail.class);
-
-        Assertions.assertThat(response).isNotNull();
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(401));
+        restTestClient.get()
+                .uri("/car/1")
+                .exchange()
+                .expectStatus().isUnauthorized();
     }
 
     @Test
     void save_SavesCar_WhenSuccessful() {
         userRepository.save(UserCreator.createUserToBeSaved());
-        ResponseEntity<Car> response = restTemplateRoleUser.postForEntity("/car", CarCreator.createValidCarPostDTO(), Car.class);
 
-        Assertions.assertThat(response).isNotNull();
-        Assertions.assertThat(response.getBody()).isNotNull();
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(201));
+        restTestClient.post()
+                .uri("/car")
+                .headers(headers -> headers.setBearerAuth(
+                        TokenCreator.createTokenUserRole()))
+                .body(CarCreator.createValidCarPostDTO())
+                .exchange()
+                .expectStatus().isCreated()
+                .expectBody(Car.class)
+                .value(response -> assertThat(response).isNotNull());
     }
 
     @Test
     void save_Returns401_WhenIsNotAuthenticated() {
-        ResponseEntity<Void> response = restTemplateNoAuth.postForEntity("/car", CarCreator.createValidCarPostDTO(), Void.class);
-
-        Assertions.assertThat(response).isNotNull();
-        Assertions.assertThat(response.getBody()).isNull();
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(401));
+        restTestClient.post()
+                .uri("/car")
+                .body(CarCreator.createValidCarPostDTO())
+                .exchange()
+                .expectStatus().isUnauthorized();
     }
 
     @Test
@@ -172,21 +154,32 @@ public class CarControllerTestIT {
         Car saved = carRepository.save(CarCreator.createCarToBeSaved());
         saved.setName("nome");
 
-        ResponseEntity<Void> response = restTemplateRoleAdmin.exchange("/car", HttpMethod.PUT, new HttpEntity<>(saved), Void.class);
-
-        Assertions.assertThat(response).isNotNull();
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(204));
+        restTestClient.put()
+                .uri("/car")
+                .headers(headers -> headers.setBearerAuth(
+                        TokenCreator.createTokenAdminRole()))
+                .body(saved)
+                .exchange()
+                .expectStatus().isNoContent();
     }
 
     @Test
     void update_Returns400_WhenCarIsNotFound() {
         userRepository.save(UserCreator.createAdminUserToBeSaved());
 
-        ResponseEntity<ExceptionResponse> response = restTemplateRoleAdmin.exchange("/car", HttpMethod.PUT, new HttpEntity<>(CarCreator.createValidCarPutDTO()), ExceptionResponse.class);
-
-        Assertions.assertThat(response.getBody()).isNotNull();
-        Assertions.assertThat(response.getBody().getMessage()).isEqualTo("Carro nao encontrado");
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(400));
+        restTestClient.put()
+                .uri("/car")
+                .headers(headers -> headers.setBearerAuth(
+                        TokenCreator.createTokenAdminRole()))
+                .body(CarCreator.createValidCarPutDTO())
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody(ExceptionResponse.class)
+                .value(response -> {
+                    assertThat(response).isNotNull();
+                    assertThat(response.getMessage())
+                            .isEqualTo("Carro nao encontrado");
+                });
     }
 
     @Test
@@ -195,10 +188,13 @@ public class CarControllerTestIT {
         Car saved = carRepository.save(CarCreator.createCarToBeSaved());
         saved.setName("nome");
 
-        ResponseEntity<Void> response = restTemplateRoleUser.exchange("/car", HttpMethod.PUT, new HttpEntity<>(saved), Void.class);
-
-        Assertions.assertThat(response).isNotNull();
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(403));
+        restTestClient.put()
+                .uri("/car")
+                .headers(headers -> headers.setBearerAuth(
+                        TokenCreator.createTokenUserRole()))
+                .body(saved)
+                .exchange()
+                .expectStatus().isForbidden();
     }
 
     @Test
@@ -206,22 +202,30 @@ public class CarControllerTestIT {
         userRepository.save(UserCreator.createAdminUserToBeSaved());
         Car saved = carRepository.save(CarCreator.createCarToBeSaved());
 
-
-        ResponseEntity<Void> response = restTemplateRoleAdmin.exchange("/car/{id}", HttpMethod.DELETE, null, Void.class, saved.getId());
-
-        Assertions.assertThat(response).isNotNull();
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(204));
+        restTestClient.delete()
+                .uri("/car/{id}", saved.getId())
+                .headers(headers -> headers.setBearerAuth(
+                        TokenCreator.createTokenAdminRole()))
+                .exchange()
+                .expectStatus().isNoContent();
     }
 
     @Test
     void delete_Returns400_WhenCarIsNotFound() {
         userRepository.save(UserCreator.createAdminUserToBeSaved());
 
-        ResponseEntity<ExceptionResponse> response = restTemplateRoleAdmin.exchange("/car/1", HttpMethod.DELETE, null, ExceptionResponse.class);
-
-        Assertions.assertThat(response.getBody()).isNotNull();
-        Assertions.assertThat(response.getBody().getMessage()).isEqualTo("Carro nao encontrado");
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(400));
+        restTestClient.delete()
+                .uri("/car/1")
+                .headers(headers -> headers.setBearerAuth(
+                        TokenCreator.createTokenAdminRole()))
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody(ExceptionResponse.class)
+                .value(response -> {
+                    assertThat(response).isNotNull();
+                    assertThat(response.getMessage())
+                            .isEqualTo("Carro nao encontrado");
+                });
     }
 
     @Test
@@ -229,10 +233,11 @@ public class CarControllerTestIT {
         userRepository.save(UserCreator.createUserToBeSaved());
         carRepository.save(CarCreator.createCarToBeSaved());
 
-        ResponseEntity<Void> response = restTemplateRoleUser.exchange("/car/1", HttpMethod.DELETE, null, Void.class);
-
-        Assertions.assertThat(response).isNotNull();
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatusCode.valueOf(403));
+        restTestClient.delete()
+                .uri("/car/1")
+                .headers(headers -> headers.setBearerAuth(
+                        TokenCreator.createTokenUserRole()))
+                .exchange()
+                .expectStatus().isForbidden();
     }
 }
-
