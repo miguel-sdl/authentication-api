@@ -4,15 +4,20 @@ import com.example.authentication_api.model.dto.LoginDTO;
 import com.example.authentication_api.model.dto.LoginResponseDTO;
 import com.example.authentication_api.model.dto.RegisterDTO;
 import com.example.authentication_api.model.entity.User;
+import com.example.authentication_api.security.TokenPair;
 import com.example.authentication_api.service.AuthService;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -41,8 +46,12 @@ public class AuthController {
 
     })
     public ResponseEntity<LoginResponseDTO> login(@RequestBody @Valid LoginDTO dto) {
-        String token = authService.login(dto);
-        return ResponseEntity.ok(new LoginResponseDTO(token));
+        TokenPair tokenPair = authService.login(dto);
+        ResponseCookie cookie = createRefreshCookie(tokenPair.rawRefreshToken(), Duration.between(Instant.now(), tokenPair.refreshToken().getExpiresAt()));
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(new LoginResponseDTO(tokenPair.accessToken()));
     }
 
     @GetMapping
@@ -54,4 +63,14 @@ public class AuthController {
         return ResponseEntity.ok(authService.findAll());
     }
 
+
+    private ResponseCookie createRefreshCookie(String token, Duration maxAge) {
+        return ResponseCookie.from("refreshToken", token)
+                .httpOnly(true)
+                .secure(false)
+                .sameSite("Lax")
+                .path("/auth")
+                .maxAge(maxAge)
+                .build();
+    }
 }
