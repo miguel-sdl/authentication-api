@@ -21,6 +21,7 @@ public class TokenService {
 
     public String generateToken(User user) {
         return JWT.create()
+                .withIssuer("auth-api")
                 .withSubject(user.getUsername())
                 .withExpiresAt(getExpiration())
                 .sign(ALGORITHM);
@@ -28,6 +29,7 @@ public class TokenService {
 
     public String validateToken(String token) {
         return JWT.require(ALGORITHM)
+                .withIssuer("auth-api")
                 .build()
                 .verify(token)
                 .getSubject();
