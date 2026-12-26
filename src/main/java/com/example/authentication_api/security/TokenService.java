@@ -13,6 +13,8 @@ import java.time.temporal.ChronoUnit;
 @Service
 public class TokenService {
     private final Algorithm ALGORITHM;
+    @Value("${jwt.expiration}")
+    private long jwtExpiration;
 
 
     public TokenService(@Value("${jwt.secret}") String secret) {
@@ -36,6 +38,6 @@ public class TokenService {
     }
 
     private Instant getExpiration() {
-        return Instant.now().plus(1, ChronoUnit.HOURS);
+        return Instant.now().plus(jwtExpiration, ChronoUnit.SECONDS);
     }
 }

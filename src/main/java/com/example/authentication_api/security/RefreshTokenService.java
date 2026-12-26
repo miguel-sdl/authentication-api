@@ -16,6 +16,8 @@ import java.util.UUID;
 public class RefreshTokenService {
     private final Algorithm ALGORITHM;
     private final TokenService tokenService;
+    @Value("${refresh.expiration}")
+    private long refreshExpiration;
 
 
     public RefreshTokenService(@Value("${refresh.secret}") String secret, TokenService tokenService) {
@@ -50,7 +52,7 @@ public class RefreshTokenService {
     }
 
     private Instant getExpiration() {
-        return Instant.now().plus(7, ChronoUnit.DAYS);
+        return Instant.now().plus(refreshExpiration, ChronoUnit.SECONDS);
     }
 
 }
