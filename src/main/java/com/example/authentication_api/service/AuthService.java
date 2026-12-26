@@ -90,4 +90,12 @@ public class AuthService {
         userTokens.forEach(RefreshToken::revoke);
         refreshTokenRepository.saveAll(userTokens);
     }
+
+    public void logout(String rawRefreshToken) {
+        String hashToken = refreshTokenService.hashToken(rawRefreshToken);
+        RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(hashToken).orElseThrow(RefreshTokenNotFoundException::new);
+
+        refreshToken.revoke();
+        refreshTokenRepository.save(refreshToken);
+    }
 }

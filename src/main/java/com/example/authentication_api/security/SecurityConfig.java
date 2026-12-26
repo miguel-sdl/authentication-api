@@ -23,7 +23,7 @@ public class SecurityConfig {
 
     private final SecurityFilterExceptionHandler securityFilterExceptionHandler;
 
-    public static final String[] ENDPOINTS_AUTHENTICATION_NOT_REQUIRED = {"/auth/register", "/auth/login", "/auth/refresh", "/swagger-ui/index.html"};
+    public static final String[] ENDPOINTS_AUTHENTICATION_NOT_REQUIRED = {"/auth/register", "/auth/login", "/auth/refresh", "/auth/logout", "/swagger-ui/index.html"};
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
