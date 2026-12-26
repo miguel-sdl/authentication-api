@@ -22,6 +22,10 @@ public class RefreshToken {
 
     private Instant expiresAt;
 
+    private Instant createdAt;
+
+    private Instant revokedAt;
+
     private boolean revoked;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -31,6 +35,7 @@ public class RefreshToken {
     public void revoke() {
         if (!this.revoked) {
             this.revoked = true;
+            this.revokedAt = Instant.now();
         }
     }
 }

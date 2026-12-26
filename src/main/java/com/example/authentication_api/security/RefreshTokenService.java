@@ -41,6 +41,7 @@ public class RefreshTokenService {
                 .tokenHash(tokenHash)
                 .user(user)
                 .expiresAt(getExpiration())
+                .createdAt(Instant.now())
                 .revoked(false)
                 .build();
 
