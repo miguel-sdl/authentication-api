@@ -46,7 +46,7 @@ public class RefreshTokenService {
 
     }
 
-    private String hashToken(String rawRefreshToken) {
+    public String hashToken(String rawRefreshToken) {
         byte[] signature = ALGORITHM.sign(rawRefreshToken.getBytes(StandardCharsets.UTF_8));
         return HexFormat.of().formatHex(signature);
     }

@@ -1,15 +1,17 @@
 package com.example.authentication_api.service;
 
+import com.example.authentication_api.exception.RefreshTokenNotFoundException;
+import com.example.authentication_api.exception.RefreshTokenReuseException;
 import com.example.authentication_api.exception.UserAlreadyExistsException;
 import com.example.authentication_api.model.dto.LoginDTO;
 import com.example.authentication_api.model.dto.RegisterDTO;
+import com.example.authentication_api.model.entity.RefreshToken;
 import com.example.authentication_api.model.entity.User;
 import com.example.authentication_api.model.mapper.UserMapper;
 import com.example.authentication_api.repository.RefreshTokenRepository;
 import com.example.authentication_api.repository.UserRepository;
 import com.example.authentication_api.security.RefreshTokenService;
 import com.example.authentication_api.security.TokenPair;
-import com.example.authentication_api.security.TokenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -31,8 +33,6 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
 
     private final BCryptPasswordEncoder passwordEncoder;
-
-    private final TokenService tokenService;
 
     private final RefreshTokenService refreshTokenService;
 
@@ -64,5 +64,30 @@ public class AuthService {
 
     public List<User> findAll() {
         return userRepository.findAll();
+    }
+
+    @Transactional(noRollbackFor = RefreshTokenReuseException.class)
+    public TokenPair refresh(String rawRefreshToken) {
+        String hashToken = refreshTokenService.hashToken(rawRefreshToken);
+
+        RefreshToken refreshTokenOld = refreshTokenRepository.findByTokenHash(hashToken).orElseThrow(RefreshTokenNotFoundException::new);
+        User user = refreshTokenOld.getUser();
+
+        if (refreshTokenOld.isRevoked()) {
+            revokeUserTokens(user);
+            throw new RefreshTokenReuseException();
+        }
+
+        TokenPair tokenPair = refreshTokenService.generateTokenPair(user);
+        refreshTokenOld.revoke();
+        refreshTokenRepository.saveAll(List.of(refreshTokenOld, tokenPair.refreshToken()));
+
+        return tokenPair;
+    }
+
+    private void revokeUserTokens(User user) {
+        List<RefreshToken> userTokens = refreshTokenRepository.findByUser(user);
+        userTokens.forEach(RefreshToken::revoke);
+        refreshTokenRepository.saveAll(userTokens);
     }
 }

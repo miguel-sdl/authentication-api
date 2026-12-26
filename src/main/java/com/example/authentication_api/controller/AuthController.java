@@ -54,6 +54,17 @@ public class AuthController {
                 .body(new LoginResponseDTO(tokenPair.accessToken()));
     }
 
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponseDTO> refresh(@CookieValue("refreshToken") String refreshToken) {
+        TokenPair tokenPair = authService.refresh(refreshToken);
+
+        ResponseCookie cookie = createRefreshCookie(tokenPair.rawRefreshToken(), Duration.between(Instant.now(), tokenPair.refreshToken().getExpiresAt()));
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(new LoginResponseDTO(tokenPair.accessToken()));
+    }
+
     @GetMapping
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Quando retorna todos usuarios"),

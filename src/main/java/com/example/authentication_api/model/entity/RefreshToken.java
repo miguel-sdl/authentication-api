@@ -27,4 +27,10 @@ public class RefreshToken {
     @ManyToOne(fetch = FetchType.LAZY)
     private User user;
 
+
+    public void revoke() {
+        if (!this.revoked) {
+            this.revoked = true;
+        }
+    }
 }
