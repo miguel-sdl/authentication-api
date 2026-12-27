@@ -58,13 +58,7 @@ public class RestExceptionHandler {
     public ResponseEntity<ExceptionResponse> handleRefreshTokenReuseException(RefreshTokenReuseException e) {
         HttpStatus httpStatus = HttpStatus.UNAUTHORIZED;
 
-        ResponseCookie cookie = ResponseCookie.from("refreshToken", "")
-                .httpOnly(true)
-                .secure(false)
-                .sameSite("Lax")
-                .path("/auth")
-                .maxAge(0)
-                .build();
+        ResponseCookie cookie = generateEmptyRefreshCookie();
 
         log.warn("RefreshTokenReuseException foi lancada");
         return ResponseEntity
@@ -74,12 +68,36 @@ public class RestExceptionHandler {
     }
 
 
+    @ExceptionHandler(RefreshTokenExpiredException.class)
+    public ResponseEntity<ExceptionResponse> handleRefreshTokenExpiredException(RefreshTokenExpiredException e) {
+        HttpStatus httpStatus = HttpStatus.UNAUTHORIZED;
+        ResponseCookie cookie = generateEmptyRefreshCookie();
+
+
+        log.warn("RefreshTokenExpiredException foi lancada");
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(generateExceptionResponse(e, "Refresh token expirado, realizar novo login", httpStatus));
+    }
+
+
     private ExceptionResponse generateExceptionResponse(RuntimeException e, String title, HttpStatus httpStatus) {
         return ExceptionResponse.builder()
                 .status(httpStatus.value())
                 .title(title)
                 .message(e.getMessage())
                 .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    private ResponseCookie generateEmptyRefreshCookie() {
+        return ResponseCookie.from("refreshToken", "")
+                .httpOnly(true)
+                .secure(false)
+                .sameSite("Lax")
+                .path("/auth")
+                .maxAge(0)
                 .build();
     }
 }

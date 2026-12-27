@@ -38,4 +38,8 @@ public class RefreshToken {
             this.revokedAt = Instant.now();
         }
     }
+
+    public boolean isExpired() {
+        return Instant.now().isAfter(expiresAt);
+    }
 }

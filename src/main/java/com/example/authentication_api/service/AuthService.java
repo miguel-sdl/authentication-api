@@ -1,5 +1,6 @@
 package com.example.authentication_api.service;
 
+import com.example.authentication_api.exception.RefreshTokenExpiredException;
 import com.example.authentication_api.exception.RefreshTokenNotFoundException;
 import com.example.authentication_api.exception.RefreshTokenReuseException;
 import com.example.authentication_api.exception.UserAlreadyExistsException;
@@ -77,6 +78,8 @@ public class AuthService {
             revokeUserTokens(user);
             throw new RefreshTokenReuseException();
         }
+        if (refreshTokenOld.isExpired())
+            throw new RefreshTokenExpiredException("Refresh Token expirado em " + refreshTokenOld.getExpiresAt());
 
         TokenPair tokenPair = refreshTokenService.generateTokenPair(user);
         refreshTokenOld.revoke();
