@@ -13,12 +13,14 @@ import java.time.temporal.ChronoUnit;
 @Service
 public class TokenService {
     private final Algorithm ALGORITHM;
-    @Value("${jwt.expiration}")
-    private long jwtExpiration;
+
+    private final long jwtExpiration;
 
 
-    public TokenService(@Value("${jwt.secret}") String secret) {
+    public TokenService(@Value("${jwt.secret}") String secret, @Value("${jwt.expiration}")
+    long jwtExpiration) {
         this.ALGORITHM = Algorithm.HMAC256(secret);
+        this.jwtExpiration = jwtExpiration;
     }
 
     public String generateToken(User user) {

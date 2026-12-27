@@ -16,13 +16,14 @@ import java.util.UUID;
 public class RefreshTokenService {
     private final Algorithm ALGORITHM;
     private final TokenService tokenService;
-    @Value("${refresh.expiration}")
-    private long refreshExpiration;
+    private final long refreshExpiration;
 
 
-    public RefreshTokenService(@Value("${refresh.secret}") String secret, TokenService tokenService) {
+    public RefreshTokenService(@Value("${refresh.secret}") String secret, @Value("${refresh.expiration}")
+    long refreshExpiration, TokenService tokenService) {
         this.ALGORITHM = Algorithm.HMAC256(secret);
         this.tokenService = tokenService;
+        this.refreshExpiration = refreshExpiration;
     }
 
 
