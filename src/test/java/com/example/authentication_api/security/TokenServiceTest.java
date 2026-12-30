@@ -13,7 +13,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 @ExtendWith(SpringExtension.class)
 class TokenServiceTest {
-    private final TokenService tokenService = new TokenService("secret");
+    private final TokenService tokenService = TokenCreator.getTokenService();
 
     @Test
     void generateToken_GeneratesToken_WhenSuccessful() {
